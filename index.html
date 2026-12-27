@@ -37,7 +37,15 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 <div class="actions"><button id="saveProject">Guardar proyecto</button><button class="secondary" id="refreshProjects">Actualizar lista</button></div>
 <div id="projectList" class="note" aria-live="polite">Todavía no has guardado proyectos.</div>
 <p class="note">Los proyectos se guardan en este navegador y dispositivo. No se sincronizan automáticamente entre dispositivos.</p></section>
-</main><footer>ChatBlox AI · Prototipo local · No afiliado a Roblox</footer>
+
+<section><h2>🛡️ Executor seguro para tu propio juego</h2>
+<p class="note">Crea una consola de administrador para tu experiencia de Roblox. No es un exploit ni funciona en juegos de otras personas.</p>
+<div class="field"><label for="robloxUser">Tu nombre de usuario de Roblox (sin contraseña)</label><input id="robloxUser" maxlength="20" placeholder="Ej. Executor_851" autocomplete="off"></div>
+<button id="makeAdmin">Crear scripts de administrador</button>
+<div class="field"><label for="adminServerCode">1. Script del servidor — ServerScriptService</label><textarea id="adminServerCode" spellcheck="false" placeholder="Aquí aparecerá el Script del servidor..." style="min-height:220px"></textarea><button class="secondary" id="copyAdminServer">Copiar Script del servidor</button></div>
+<div class="field"><label for="adminClientCode">2. LocalScript — StarterPlayerScripts</label><textarea id="adminClientCode" spellcheck="false" placeholder="Aquí aparecerá el LocalScript..." style="min-height:220px"></textarea><button class="secondary" id="copyAdminClient">Copiar LocalScript</button></div>
+<p id="adminStatus" class="note" role="status">No escribas tu contraseña. ChatBlox nunca la necesita.</p>
+</section></main><footer>ChatBlox AI · Prototipo local · No afiliado a Roblox</footer>
 <script>
 const choices={menu:[["Menú principal","menu"],["Pantalla de carga","loader"],["Menú de selección de personaje","select"]],teams:[["Equipos Héroes, Villanos, Guardias y Mutantes","teams"]],shop:[["Monedas y leaderstats","coins"],["Tienda básica de monedas","shop"]],powers:[["Herramienta de poder de ejemplo","powers"]],world:[["Base segura con paredes","base"],["Portal entre mundos","portal"]],admin:[["Comprobación de administrador","admin"]],event:[["Evento épico con anuncio","event"]],npc:[["NPC de ejemplo","npc"]]};
 const category=document.querySelector("#category"),system=document.querySelector("#system"),code=document.querySelector("#code"),status=document.querySelector("#status");
@@ -140,5 +148,95 @@ document.querySelector("#saveProject")?.addEventListener("click",()=>{
 });
 document.querySelector("#refreshProjects")?.addEventListener("click",showProjects);
 showProjects();
+
+
+const adminServerBox=document.querySelector("#adminServerCode");
+const adminClientBox=document.querySelector("#adminClientCode");
+const adminStatus=document.querySelector("#adminStatus");
+document.querySelector("#makeAdmin")?.addEventListener("click",()=>{
+ const username=document.querySelector("#robloxUser").value.trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){adminStatus.textContent="Escribe un nombre de usuario Roblox válido (3 a 20 caracteres).";return}
+ const safeName=username.replace(/\\/g,"").replace(/"/g,'\\"');
+ adminServerBox.value=`-- CONSOLA ADMIN SEGURA
+-- Coloca este Script en ServerScriptService.
+-- Solo autoriza al nombre indicado. Para mayor seguridad a largo plazo,
+-- sustituye la comprobación por tu UserId numérico.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ADMIN_NAME = "${safeName}"
+local remote = ReplicatedStorage:FindFirstChild("ChatBloxAdminEvent")
+if not remote then
+ remote = Instance.new("RemoteEvent")
+ remote.Name = "ChatBloxAdminEvent"
+ remote.Parent = ReplicatedStorage
+end
+local function isAdmin(player)
+ return player.Name == ADMIN_NAME
+end
+remote.OnServerEvent:Connect(function(player, command, value)
+ if not isAdmin(player) then
+  warn(player.Name .. " intentó usar la consola sin permiso")
+  return
+ end
+ if typeof(command) ~= "string" then return end
+ local character = player.Character
+ local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+ if command == "heal" then
+  if humanoid then humanoid.Health = humanoid.MaxHealth end
+ elseif command == "speed" then
+  if humanoid then
+   local speed = tonumber(value)
+   if not speed then return end
+   humanoid.WalkSpeed = math.clamp(speed, 8, 40)
+  end
+ elseif command == "reset" then
+  if humanoid then humanoid.WalkSpeed = 16; humanoid.JumpPower = 50 end
+ else
+  warn("Comando no permitido: " .. command)
+ end
+end)
+print("ChatBlox Admin listo para " .. ADMIN_NAME)`;
+ adminClientBox.value=`-- CONSOLA ADMIN (interfaz)
+-- Coloca este LocalScript en StarterPlayer > StarterPlayerScripts.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:WaitForChild("ChatBloxAdminEvent")
+local ADMIN_NAME = "${safeName}"
+if player.Name ~= ADMIN_NAME then return end
+local gui = Instance.new("ScreenGui")
+gui.Name = "ChatBloxAdmin"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local open = Instance.new("TextButton")
+open.Size = UDim2.fromOffset(130, 42)
+open.Position = UDim2.new(0, 15, 0.5, -21)
+open.Text = "🛡️ ADMIN"
+open.Parent = gui
+local panel = Instance.new("Frame")
+panel.Size = UDim2.fromOffset(230, 210)
+panel.Position = UDim2.new(0, 15, 0.5, 28)
+panel.BackgroundColor3 = Color3.fromRGB(25, 32, 55)
+panel.Visible = false
+panel.Parent = gui
+local function button(label, y, callback)
+ local b = Instance.new("TextButton")
+ b.Size = UDim2.new(1, -20, 0, 38)
+ b.Position = UDim2.fromOffset(10, y)
+ b.Text = label
+ b.Parent = panel
+ b.MouseButton1Click:Connect(callback)
+end
+open.MouseButton1Click:Connect(function() panel.Visible = not panel.Visible end)
+button("❤️ Curarme", 10, function() remote:FireServer("heal") end)
+button("⚡ Velocidad 32", 56, function() remote:FireServer("speed", 32) end)
+button("↩️ Velocidad normal", 102, function() remote:FireServer("reset") end)
+button("✖ Cerrar", 148, function() panel.Visible = false end)
+`;
+ adminStatus.textContent="¡Scripts creados! Copia cada uno y colócalo en la ubicación indicada. No se necesita contraseña ni descarga.";
+});
+async function copyAdmin(box){try{await navigator.clipboard.writeText(box.value);adminStatus.textContent="Código copiado."}catch(e){box.focus();box.select();adminStatus.textContent="Selecciona el código y usa Copiar en tu navegador."}}
+document.querySelector("#copyAdminServer")?.addEventListener("click",()=>copyAdmin(adminServerBox));
+document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdmin(adminClientBox));
 
 </script></body></html>
