@@ -291,46 +291,52 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
 
 </script>
 <section id="chatblox-chat-50" style="margin:24px auto;padding:16px;max-width:980px;background:#151922;color:#f4f6fb;border:1px solid #394456;border-radius:14px;font-family:system-ui">
- <h2>💬 ChatBlox AI — Chat 7.0</h2>
- <p style="color:#aab3c2">Escribe una pregunta sobre Lua o Roblox. Esta versión incluye respuestas de demostración locales; no se conecta a un modelo de IA ni necesita una clave secreta.</p>
- <div id="cb50-log" aria-live="polite" style="height:260px;overflow:auto;background:#080b11;border:1px solid #394456;border-radius:10px;padding:12px;white-space:pre-wrap">ChatBlox: ¡Hola! Soy ChatBlox AI 7.0. ¿Qué quieres crear o aprender?</div>
+ <h2>💬 ChatBlox AI — Chat real 7.0</h2>
+ <p style="color:#aab3c2">Conecta ChatBlox a su servidor de IA. La clave secreta se guarda en el servidor, nunca en esta página.</p>
+ <label for="cb50-endpoint" style="display:block;margin:10px 0 5px">Dirección de tu servidor ChatBlox</label>
+ <input id="cb50-endpoint" placeholder="https://tu-worker.tudominio.workers.dev" style="width:100%;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
+ <button id="cb50-save" style="padding:10px 14px;border:0;border-radius:9px;background:#34415f;color:white;margin:7px 0">Guardar dirección</button>
+ <div id="cb50-status" style="color:#ffd27a;min-height:22px">Falta conectar el servidor de IA.</div>
+ <div id="cb50-log" aria-live="polite" style="height:260px;overflow:auto;background:#080b11;border:1px solid #394456;border-radius:10px;padding:12px;white-space:pre-wrap">ChatBlox: ¡Hola! Cuando conectes el servidor, podré responder con IA real.</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-  <input id="cb50-input" placeholder="Escribe tu mensaje..." style="flex:1;min-width:180px;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
+  <input id="cb50-input" placeholder="Pregúntame algo o pide un script Lua..." style="flex:1;min-width:180px;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
   <button id="cb50-send" style="padding:12px 18px;border:0;border-radius:9px;background:#ff7900;color:#17100a;font-weight:bold">Enviar</button>
  </div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
-  <button class="cb50-quick" data-q="¿Cómo funciona require en Roblox?">Ayuda con require</button>
-  <button class="cb50-quick" data-q="Dame un ejemplo de ModuleScript">Ejemplo ModuleScript</button>
-  <button class="cb50-quick" data-q="¿Qué significa un error de Lua?">Errores Lua</button>
+  <button class="cb50-quick" data-q="Crea un sistema de selección de equipos para mi propio juego Roblox.">Crear sistema Roblox</button>
+  <button class="cb50-quick" data-q="Ayúdame a corregir este error de Lua: ">Corregir Lua</button>
+  <button class="cb50-quick" data-q="Explícame cómo colocar un LocalScript en Studio Lite.">Ayuda Studio Lite</button>
  </div>
- <div style="margin-top:16px;padding:12px;background:#202735;border-radius:10px">
-  <b>📦 Ejemplo seguro de require para tu propia experiencia</b>
-  <p style="color:#aab3c2;margin:6px 0">ModuleScript llamado <code>MiModulo</code> dentro de ReplicatedStorage:</p>
-  <pre style="white-space:pre-wrap;overflow:auto">local Modulo = {}
-function Modulo.saludar()
-    return "¡Hola desde ChatBlox!"
-end
-return Modulo</pre>
-  <p style="color:#aab3c2;margin:6px 0">En un Script del servidor:</p>
-  <pre style="white-space:pre-wrap;overflow:auto">local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Modulo = require(ReplicatedStorage:WaitForChild("MiModulo"))
-print(Modulo.saludar())</pre>
- </div>
+ <p style="color:#aab3c2;margin-top:12px">La dirección del servidor se guarda en este dispositivo. No pegues aquí tu clave API.</p>
 </section>
 <script>
 (function(){
  const log=document.getElementById('cb50-log'), input=document.getElementById('cb50-input'), send=document.getElementById('cb50-send');
+ const endpoint=document.getElementById('cb50-endpoint'), status=document.getElementById('cb50-status'), save=document.getElementById('cb50-save');
  if(!log||!input||!send)return;
- function add(who,msg){log.textContent+='\n\n'+who+': '+msg;log.scrollTop=log.scrollHeight;}
- function reply(q){
-  const s=q.toLowerCase();
-  if(s.includes('require')||s.includes('modulo')||s.includes('módulo')) return 'require() carga un ModuleScript de Roblox y devuelve lo que ese módulo retorna. Para tu experiencia, guarda el ModuleScript en ReplicatedStorage o ServerScriptService y cárgalo desde un Script autorizado. No sirve para inyectar código en juegos ajenos.';
-  if(s.includes('error')||s.includes('línea')||s.includes('linea')) return 'Pega el mensaje exacto del error y el fragmento de código cercano a esa línea. Así puedo ayudarte a localizar el problema sin inventar una solución.';
-  if(s.includes('gui')||s.includes('menu')) return 'Una GUI visual de Roblox se crea con ScreenGui y se coloca en PlayerGui mediante un LocalScript dentro de tu propia experiencia. Este chat puede darte el código, pero no lo instala automáticamente.';
-  if(s.includes('hola')) return '¡Hola! Dime qué quieres aprender de Lua o qué error te aparece.';
-  return 'Puedo ayudarte con Lua, ModuleScripts, require(), interfaces y errores de Roblox Studio. Esta edición está en modo demostración local: para respuestas de IA reales hace falta conectar un servicio de IA desde un backend seguro; nunca pongas una clave API secreta en este HTML público.';
+ endpoint.value=localStorage.getItem('chatblox_ai_endpoint')||'';
+ const history=[];
+ function add(who,msg){log.textContent+='\\n\\n'+who+': '+msg;log.scrollTop=log.scrollHeight;}
+ save.addEventListener('click',()=>{
+  const value=endpoint.value.trim().replace(/\\/$/,'');
+  if(!/^https:\\/\\//i.test(value)){status.textContent='Escribe una dirección HTTPS válida de tu servidor.';return;}
+  localStorage.setItem('chatblox_ai_endpoint',value);endpoint.value=value;status.textContent='Dirección guardada. Ya puedes probar el chat.';
+ });
+ async function submit(){
+  const q=input.value.trim();if(!q||send.disabled)return;
+  const url=(endpoint.value.trim()||localStorage.getItem('chatblox_ai_endpoint')||'').replace(/\\/$/,'');
+  if(!url){status.textContent='Primero conecta la dirección de tu servidor.';return;}
+  add('Tú',q);input.value='';send.disabled=true;status.textContent='ChatBlox está pensando...';
+  history.push({role:'user',content:q});
+  try{
+   const response=await fetch(url+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||('Error HTTP '+response.status));
+   if(!data.text)throw new Error('El servidor no devolvió una respuesta.');
+   history.push({role:'assistant',content:data.text});add('ChatBlox AI',data.text);status.textContent='Conectado a la IA.';
+  }catch(error){history.pop();add('ChatBlox AI','No pude conectarme: '+error.message);status.textContent='Revisa la dirección y la configuración del servidor.';}
+  finally{send.disabled=false;input.focus();}
  }
- function submit(){const q=input.value.trim();if(!q)return;add('Tú',q);add('ChatBlox AI',reply(q));input.value='';input.focus();}
  send.addEventListener('click',submit);input.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
  document.querySelectorAll('.cb50-quick').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;submit();}));
 })();
