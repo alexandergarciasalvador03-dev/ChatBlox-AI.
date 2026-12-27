@@ -29,8 +29,18 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 #doolOutput{white-space:pre-wrap;background:#080b11;border:1px solid #39496d;border-radius:10px;padding:12px;min-height:70px;color:#9de7bc;font:12px ui-monospace,monospace}
 
 </style></head><body>
-<header><h1>🤖 ChatBlox AI 7.0</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p><a href="https://chatgpt.com/" target="_blank" rel="noopener" style="color:#a9c4ff">Abrir ChatGPT</a> · <a href="https://gemini.google.com/" target="_blank" rel="noopener" style="color:#a9c4ff">Abrir Gemini</a></p></header>
+<header><h1>🤖 ChatBlox AI 7.0</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p>👥 Consejo de 3 IA: ChatGPT · Gemini · ChatBlox</p></header>
 <main>
+
+<section id="aiCouncil" style="grid-column:1/-1">
+<h2>👥 Consejo de 3 IA</h2>
+<p class="note">ChatGPT y Gemini analizan tu mensaje. ChatBlox AI compara sus respuestas y te entrega una conclusión conjunta.</p>
+<div class="field"><label for="workerUrl">Dirección del servidor de ChatBlox (Cloudflare Worker)</label><input id="workerUrl" type="url" placeholder="https://tu-worker.tu-cuenta.workers.dev"></div>
+<div id="councilLog" style="background:#0d1529;border:1px solid #39496d;border-radius:12px;padding:12px;min-height:140px;max-height:420px;overflow:auto;white-space:pre-wrap">🤖 ChatBlox AI está listo. Escribe tu pregunta abajo.</div>
+<div class="field"><label for="councilInput">Tu mensaje</label><textarea id="councilInput" style="min-height:90px" placeholder="Ej. Crea un sistema de poderes para mi juego de Roblox..."></textarea></div>
+<div class="actions"><button id="councilSend">Enviar al grupo de 3 IA</button><button class="secondary" id="councilClear">Nuevo chat</button></div>
+<p id="councilStatus" class="note" role="status">Configura la dirección del servidor para empezar. Las claves API van como secretos en Cloudflare, nunca aquí.</p>
+</section>
 <section><h2>🧱 Crear un sistema</h2>
 <div class="field"><label for="category">Categoría</label><select id="category">
 <option value="menu">Menús e interfaz</option><option value="teams">Equipos y selección</option><option value="shop">Tienda y monedas</option><option value="powers">Poderes</option><option value="world">Mundos y bases seguras</option><option value="admin">Administración</option><option value="event">Evento épico</option><option value="npc">NPC y modo bot</option></select></div>
@@ -287,6 +297,38 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
   const palettes={orange:["#e87920","#ffb15c"],blue:["#3999ff","#82c1ff"],purple:["#a879ff","#c7a9ff"],green:["#39c987","#8de8ba"]};
   const p=palettes[e.target.value];document.documentElement.style.setProperty("--accent",p[0]);document.documentElement.style.setProperty("--accent2",p[1]);
  };
+})();
+
+
+/* Chat de consejo de 3 IA */
+(()=>{
+ const endpointInput=document.querySelector("#workerUrl");
+ const log=document.querySelector("#councilLog");
+ const input=document.querySelector("#councilInput");
+ const send=document.querySelector("#councilSend");
+ const status=document.querySelector("#councilStatus");
+ const KEY="chatblox_worker_endpoint_v1";
+ endpointInput.value=localStorage.getItem(KEY)||"";
+ let history=[];
+ const add=(label,text)=>{const d=document.createElement("div");d.style.cssText="padding:10px 4px;border-bottom:1px solid #293653;white-space:pre-wrap";const b=document.createElement("b");b.textContent=label+"\n";d.append(b,document.createTextNode(text));log.append(d);log.scrollTop=log.scrollHeight};
+ endpointInput.addEventListener("change",()=>localStorage.setItem(KEY,endpointInput.value.trim().replace(/\/$/,"")));
+ document.querySelector("#councilClear").addEventListener("click",()=>{history=[];log.textContent="🤖 ChatBlox AI está listo. Escribe tu pregunta abajo.";status.textContent="Chat nuevo."});
+ send.addEventListener("click",async()=>{
+  const message=input.value.trim(); const endpoint=endpointInput.value.trim().replace(/\/$/,"");
+  if(!endpoint){status.textContent="Primero pega la dirección de tu Cloudflare Worker.";endpointInput.focus();return}
+  if(!message){status.textContent="Escribe un mensaje.";return}
+  send.disabled=true;status.textContent="Las 3 IA están conversando...";
+  add("TÚ",message);history.push({role:"user",content:message});input.value="";
+  try{
+   const res=await fetch(endpoint+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
+   const data=await res.json();if(!res.ok)throw new Error(data.error||"Error del servidor");
+   add("👥 RESPUESTA DEL CONSEJO (ChatGPT + Gemini + ChatBlox)",data.text||"No llegó una respuesta.");
+   history.push({role:"assistant",content:data.text||""});if(history.length>12)history=history.slice(-12);
+   status.textContent="Respuesta conjunta recibida.";
+  }catch(e){status.textContent="No se pudo conectar: "+e.message;history.pop();input.value=message}
+  finally{send.disabled=false}
+ });
+ input.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send.click()}});
 })();
 
 </script>
