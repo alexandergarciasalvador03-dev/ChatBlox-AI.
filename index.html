@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChatBlox AI 7.1</title>
+<title>ChatBlox AI 7.2</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151d33;--line:#293653;--accent:#6c8cff;--text:#edf2ff;--muted:#aab6d3}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#18264a);font:16px system-ui;color:var(--text)}
@@ -29,17 +29,17 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 #doolOutput{white-space:pre-wrap;background:#080b11;border:1px solid #39496d;border-radius:10px;padding:12px;min-height:70px;color:#9de7bc;font:12px ui-monospace,monospace}
 
 </style></head><body>
-<header><h1>🤖 ChatBlox AI 7.1</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p>👥 Consejo de 3 IA: ChatGPT · Gemini · ChatBlox</p></header>
+<header><h1>🤖 ChatBlox AI 7.2</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p>👥 Consejo de 3 IA: ChatGPT · Gemini · ChatBlox</p></header>
 <main>
 
 <section id="aiCouncil" style="grid-column:1/-1">
 <h2>👥 Consejo de 3 IA</h2>
 <p class="note">ChatGPT y Gemini analizan tu mensaje. ChatBlox AI compara sus respuestas y te entrega una conclusión conjunta.</p>
-<div class="field"><label for="workerUrl">Dirección del servidor de ChatBlox (Cloudflare Worker)</label><input id="workerUrl" type="url" placeholder="https://tu-worker.tu-cuenta.workers.dev"></div>
+<div class="field"><label for="workerUrl">Conexión del servidor (necesaria para activar las 3 IA)</label><input id="workerUrl" type="url" placeholder="Aún falta publicar el servidor en Cloudflare"></div>
 <div id="councilLog" style="background:#0d1529;border:1px solid #39496d;border-radius:12px;padding:12px;min-height:140px;max-height:420px;overflow:auto;white-space:pre-wrap">🤖 ChatBlox AI está listo. Escribe tu pregunta abajo.</div>
 <div class="field"><label for="councilInput">Tu mensaje</label><textarea id="councilInput" style="min-height:90px" placeholder="Ej. Crea un sistema de poderes para mi juego de Roblox..."></textarea></div>
 <div class="actions"><button id="councilSend">Enviar al grupo de 3 IA</button><button class="secondary" id="councilClear">Nuevo chat</button></div>
-<p id="councilStatus" class="note" role="status">Configura la dirección del servidor para empezar. Las claves API van como secretos en Cloudflare, nunca aquí.</p>
+<p id="councilStatus" class="note" role="status">ChatBlox 7.2: el chat ya está dentro de la página. Para enviar mensajes y recibir respuestas reales del grupo, primero hay que publicar el servidor y conectar las claves privadas en Cloudflare.</p>
 </section>
 <section><h2>🧱 Crear un sistema</h2>
 <div class="field"><label for="category">Categoría</label><select id="category">
@@ -78,7 +78,7 @@ print("Este es un entorno de práctica.")</textarea></div>
 <div class="field"><label>Consola</label><div id="doolOutput">[ChatBlox] Editor listo. No conectado al cliente de Roblox.</div></div>
 </section>
 
-</main><footer>ChatBlox AI 7.1 · Herramientas locales · No afiliado a Roblox</footer>
+</main><footer>ChatBlox AI 7.2 · Herramientas locales · No afiliado a Roblox</footer>
 <script>
 const choices={menu:[["Menú principal","menu"],["Pantalla de carga","loader"],["Menú de selección de personaje","select"]],teams:[["Equipos Héroes, Villanos, Guardias y Mutantes","teams"]],shop:[["Monedas y leaderstats","coins"],["Tienda básica de monedas","shop"]],powers:[["Herramienta de poder de ejemplo","powers"]],world:[["Base segura con paredes","base"],["Portal entre mundos","portal"]],admin:[["Comprobación de administrador","admin"]],event:[["Evento épico con anuncio","event"]],npc:[["NPC de ejemplo","npc"]]};
 const category=document.querySelector("#category"),system=document.querySelector("#system"),code=document.querySelector("#code"),status=document.querySelector("#status");
