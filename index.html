@@ -31,6 +31,12 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 <div class="actions"><button id="download">Descargar .lua</button><button class="secondary" id="copy">Copiar código</button><button class="secondary" id="split">Dividir en partes de 300 líneas</button></div><div id="status" role="status"></div><div id="parts"></div></section>
 <section><h2>📌 Cómo usarlo en Studio Lite</h2><ol><li>Genera o pega el código.</li><li>Descárgalo como archivo Lua.</li><li>Abre Studio Lite y crea el tipo correcto de Script o LocalScript.</li><li>Pega el código y coloca el script donde corresponda.</li><li>Prueba el juego y revisa Output si aparece un error.</li></ol><p class="note">La división automática en 300 líneas puede cortar funciones y dependencias. Revisa cada parte.</p></section>
 <section><h2>🌐 Publicar en GitHub Pages</h2><ol><li>Sube este archivo como <b>index.html</b>.</li><li>Abre Settings → Pages.</li><li>Elige Deploy from a branch, rama <b>main</b> y carpeta <b>/(root)</b>.</li><li>Guarda y espera la dirección de Pages.</li></ol><p class="note">Este prototipo usa plantillas predefinidas. No está conectado a una IA real ni guarda datos en la nube.</p></section>
+
+<section><h2>💾 Mis proyectos</h2>
+<div class="field"><label for="projectName">Nombre del proyecto</label><input id="projectName" maxlength="60" placeholder="Ej. Mi juego de héroes"></div>
+<div class="actions"><button id="saveProject">Guardar proyecto</button><button class="secondary" id="refreshProjects">Actualizar lista</button></div>
+<div id="projectList" class="note" aria-live="polite">Todavía no has guardado proyectos.</div>
+<p class="note">Los proyectos se guardan en este navegador y dispositivo. No se sincronizan automáticamente entre dispositivos.</p></section>
 </main><footer>ChatBlox AI · Prototipo local · No afiliado a Roblox</footer>
 <script>
 const choices={menu:[["Menú principal","menu"],["Pantalla de carga","loader"],["Menú de selección de personaje","select"]],teams:[["Equipos Héroes, Villanos, Guardias y Mutantes","teams"]],shop:[["Monedas y leaderstats","coins"],["Tienda básica de monedas","shop"]],powers:[["Herramienta de poder de ejemplo","powers"]],world:[["Base segura con paredes","base"],["Portal entre mundos","portal"]],admin:[["Comprobación de administrador","admin"]],event:[["Evento épico con anuncio","event"]],npc:[["NPC de ejemplo","npc"]]};
@@ -111,4 +117,28 @@ document.querySelector("#generate").onclick=()=>{code.value="-- "+document.query
 document.querySelector("#download").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code.value],{type:"text/plain;charset=utf-8"}));a.download=(system.value||"ChatBlox")+".lua";a.click();URL.revokeObjectURL(a.href);status.textContent="Descarga iniciada."};
 document.querySelector("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(code.value);status.textContent="Código copiado."}catch(e){code.select();status.textContent="Selecciona y copia el código desde el navegador."}};
 document.querySelector("#split").onclick=()=>{let lines=code.value.split(/\r?\n/),chunks=[];for(let i=0;i<lines.length;i+=300)chunks.push(lines.slice(i,i+300).join("\n"));let box=document.querySelector("#parts");box.innerHTML="";chunks.forEach((part,i)=>{let b=document.createElement("button");b.className="secondary";b.textContent="Descargar parte "+(i+1);b.onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([part],{type:"text/plain"}));a.download="ChatBlox_parte_"+(i+1)+".lua";a.click();URL.revokeObjectURL(a.href)};box.append(b)});status.textContent="Dividido en "+chunks.length+" parte(s); revisa que no se corten funciones."};
+
+const PROJECTS_KEY="chatblox_saved_projects_v1";
+function readProjects(){try{return JSON.parse(localStorage.getItem(PROJECTS_KEY)||"[]")}catch(e){return []}}
+function showProjects(){
+ const box=document.querySelector("#projectList");if(!box)return;
+ const items=readProjects();box.innerHTML="";
+ if(!items.length){box.textContent="Todavía no has guardado proyectos.";return}
+ items.forEach((p,i)=>{
+  const row=document.createElement("div");row.style.cssText="border:1px solid #39496d;border-radius:12px;padding:10px;margin:8px 0";
+  const title=document.createElement("b");title.textContent=p.name+" · "+new Date(p.date).toLocaleString();row.append(title);
+  const open=document.createElement("button");open.textContent="Abrir";open.onclick=()=>{code.value=p.code;category.value=p.category||"menu";fill();system.value=p.system||system.value;status.textContent="Proyecto cargado: "+p.name;window.scrollTo({top:0,behavior:"smooth"})};row.append(open);
+  const del=document.createElement("button");del.className="secondary";del.textContent="Eliminar";del.onclick=()=>{if(confirm("¿Eliminar "+p.name+"?")){const all=readProjects();all.splice(i,1);localStorage.setItem(PROJECTS_KEY,JSON.stringify(all));showProjects()}};row.append(del);box.append(row);
+ });
+}
+document.querySelector("#saveProject")?.addEventListener("click",()=>{
+ const name=document.querySelector("#projectName").value.trim()||("Proyecto "+(readProjects().length+1));
+ if(!code.value.trim()){status.textContent="Primero genera o pega un código Lua.";return}
+ const all=readProjects();all.unshift({name,code:code.value,category:category.value,system:system.value,date:new Date().toISOString()});
+ try{localStorage.setItem(PROJECTS_KEY,JSON.stringify(all));document.querySelector("#projectName").value="";status.textContent="Proyecto guardado en este navegador.";showProjects()}
+ catch(e){status.textContent="No se pudo guardar. El almacenamiento del navegador está lleno."}
+});
+document.querySelector("#refreshProjects")?.addEventListener("click",showProjects);
+showProjects();
+
 </script></body></html>
