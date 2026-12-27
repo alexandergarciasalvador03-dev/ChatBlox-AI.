@@ -1,7 +1,7 @@
 // ChatBlox AI 7.0 — Cloudflare Worker backend
 // Configure GEMINI_API_KEY as a Worker secret. Never put it in index.html.
 const ALLOWED_ORIGIN = "https://alexandergarciasalvador03-dev.github.io";
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.8-flash";
 
 export default {
   async fetch(request, env) {
