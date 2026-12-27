@@ -18,6 +18,16 @@ button.secondary{background:#34415f}button:active{transform:scale(.98)}
 small,.note{color:var(--muted);line-height:1.5}.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 #status{min-height:22px;color:#9de7bc}
 footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13px}
+
+/* D00LKID_44 executor panel */
+#doolExecutor{grid-column:1/-1;background:#10141d;border:1px solid #5b3925;border-radius:18px;padding:18px}
+#doolExecutor textarea{min-height:230px;background:#080b11;color:#f4f0ea;font:13px/1.5 ui-monospace,monospace}
+#doolExecutor .execbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#doolExecutor .execbar button{background:#e87920;color:#1b1008}
+#doolExecutor .execbar button.secondary{background:#34415f;color:white}
+#doolExecutor input,#doolExecutor select{max-width:240px}
+#doolOutput{white-space:pre-wrap;background:#080b11;border:1px solid #39496d;border-radius:10px;padding:12px;min-height:70px;color:#9de7bc;font:12px ui-monospace,monospace}
+
 </style></head><body>
 <header><h1>🤖 ChatBlox AI</h1><p>Constructor de sistemas Lua para Roblox Studio y Studio Lite</p></header>
 <main>
@@ -45,7 +55,20 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 <div class="field"><label for="adminServerCode">1. Script del servidor — ServerScriptService</label><textarea id="adminServerCode" spellcheck="false" placeholder="Aquí aparecerá el Script del servidor..." style="min-height:220px"></textarea><button class="secondary" id="copyAdminServer">Copiar Script del servidor</button></div>
 <div class="field"><label for="adminClientCode">2. LocalScript — StarterPlayerScripts</label><textarea id="adminClientCode" spellcheck="false" placeholder="Aquí aparecerá el LocalScript..." style="min-height:220px"></textarea><button class="secondary" id="copyAdminClient">Copiar LocalScript</button></div>
 <p id="adminStatus" class="note" role="status">No escribas tu contraseña. ChatBlox nunca la necesita.</p>
-</section></main><footer>ChatBlox AI · Prototipo local · No afiliado a Roblox</footer>
+</section>
+<section id="doolExecutor">
+<h2>🟠 D00LKID_44 EXECUTOR</h2>
+<p class="note">Editor Lua estilo PC integrado en ChatBlox. Puedes cambiar el nombre visible, elegir tema, escribir o pegar código y copiarlo. La ejecución es una simulación local: no inyecta código en Roblox.</p>
+<div class="field"><label for="doolUser">Nombre visible de Roblox (sin contraseña)</label><input id="doolUser" maxlength="20" value="D00LKID_44" placeholder="Tu usuario Roblox"><button id="doolSaveUser">Guardar nombre</button></div>
+<div class="field"><label for="doolTheme">Tema</label><select id="doolTheme"><option value="orange">D00L naranja</option><option value="blue">FE C00L azul</option><option value="purple">Hacker morado</option><option value="green">Admin verde</option></select></div>
+<div class="field"><label for="doolCode">Editor Lua</label><textarea id="doolCode" spellcheck="false">-- D00LKID_44 EXECUTOR
+print("Hola desde ChatBlox!")
+print("Este es un entorno de práctica.")</textarea></div>
+<div class="execbar"><button id="doolRun">▶ Execute</button><button class="secondary" id="doolClear">Clear</button><button class="secondary" id="doolCopy">Copy script</button><button class="secondary" id="doolTemplate">Cargar plantilla FE propia</button></div>
+<div class="field"><label>Consola</label><div id="doolOutput">[ChatBlox] Editor listo. No conectado al cliente de Roblox.</div></div>
+</section>
+
+</main><footer>ChatBlox AI · Prototipo local · No afiliado a Roblox</footer>
 <script>
 const choices={menu:[["Menú principal","menu"],["Pantalla de carga","loader"],["Menú de selección de personaje","select"]],teams:[["Equipos Héroes, Villanos, Guardias y Mutantes","teams"]],shop:[["Monedas y leaderstats","coins"],["Tienda básica de monedas","shop"]],powers:[["Herramienta de poder de ejemplo","powers"]],world:[["Base segura con paredes","base"],["Portal entre mundos","portal"]],admin:[["Comprobación de administrador","admin"]],event:[["Evento épico con anuncio","event"]],npc:[["NPC de ejemplo","npc"]]};
 const category=document.querySelector("#category"),system=document.querySelector("#system"),code=document.querySelector("#code"),status=document.querySelector("#status");
@@ -238,5 +261,32 @@ button("✖ Cerrar", 148, function() panel.Visible = false end)
 async function copyAdmin(box){try{await navigator.clipboard.writeText(box.value);adminStatus.textContent="Código copiado."}catch(e){box.focus();box.select();adminStatus.textContent="Selecciona el código y usa Copiar en tu navegador."}}
 document.querySelector("#copyAdminServer")?.addEventListener("click",()=>copyAdmin(adminServerBox));
 document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdmin(adminClientBox));
+
+
+/* D00LKID_44 integrated editor */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const user=$("doolUser"), brand=document.querySelector("#doolExecutor h2"), editor=$("doolCode"), output=$("doolOutput");
+ const prior=localStorage.getItem("chatblox_dool_user");
+ if(prior){user.value=prior;brand.textContent="🟠 "+prior+" EXECUTOR";}
+ $("doolSaveUser").onclick=()=>{
+  const n=user.value.trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(n)){output.textContent="[Aviso] Escribe un nombre válido de 3 a 20 caracteres.";return;}
+  localStorage.setItem("chatblox_dool_user",n);brand.textContent="🟠 "+n+" EXECUTOR";output.textContent="[ChatBlox] Nombre guardado: "+n;
+ };
+ $("doolClear").onclick=()=>{editor.value="";output.textContent="[ChatBlox] Editor limpiado.";};
+ $("doolCopy").onclick=async()=>{try{await navigator.clipboard.writeText(editor.value);output.textContent="[ChatBlox] Código copiado.";}catch(e){editor.select();output.textContent="[ChatBlox] Selecciona el texto y pulsa Copiar.";}};
+ $("doolTemplate").onclick=()=>{editor.value='-- Plantilla FE para TU PROPIA experiencia\n-- Coloca la lógica autorizada en Scripts del servidor.\n-- Comprueba permisos en el servidor para cada comando.\nprint("Plantilla de práctica cargada")';output.textContent="[ChatBlox] Plantilla segura cargada.";};
+ $("doolRun").onclick=()=>{
+  const src=editor.value;
+  if(/\b(game:GetService|loadstring|HttpGet|fireclickdetector|VirtualInputManager|queue_on_teleport)\b/i.test(src)){output.textContent="[Bloqueado] No se ejecutan exploits, código externo ni llamadas al cliente de Roblox. Usa scripts autorizados en tu propia experiencia.";return;}
+  const found=[...src.matchAll(/print\s*\(\s*["']([^"']*)["']\s*\)/g)].map(m=>m[1]);
+  output.textContent="[ChatBlox Sandbox] Simulación local completada.\n"+(found.length?found.map(x=>"> "+x).join("\n"):"No se encontraron print() compatibles.")+"\n[Nota] No se ejecutó dentro de Roblox.";
+ };
+ $("doolTheme").onchange=e=>{
+  const palettes={orange:["#e87920","#ffb15c"],blue:["#3999ff","#82c1ff"],purple:["#a879ff","#c7a9ff"],green:["#39c987","#8de8ba"]};
+  const p=palettes[e.target.value];document.documentElement.style.setProperty("--accent",p[0]);document.documentElement.style.setProperty("--accent2",p[1]);
+ };
+})();
 
 </script></body></html>
