@@ -401,7 +401,7 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
  }
  save.addEventListener('click',()=>{
    const value=getUrl();
-   if(!/^https:\\/\\//i.test(value)){
+   if(!value.startsWith('https://')){
      status.textContent='Escribe una dirección HTTPS válida.';
      return;
    }
@@ -413,7 +413,7 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
    const q=input.value.trim();
    if(!q||send.disabled)return;
    const url=getUrl();
-   if(!/^https:\\/\\//i.test(url)){
+   if(!url.startsWith('https://')){
      status.textContent='La dirección del servidor debe comenzar con https://';
      return;
    }
