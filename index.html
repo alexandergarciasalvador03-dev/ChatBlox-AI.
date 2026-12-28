@@ -78,7 +78,7 @@ print("Este es un entorno de práctica.")</textarea></div>
 <div class="field"><label>Consola</label><div id="doolOutput">[ChatBlox] Editor listo. No conectado al cliente de Roblox.</div></div>
 </section>
 
-</main><footer>ChatBlox AI 7.2 · Herramientas locales · No afiliado a Roblox</footer>
+</main><footer>ChatBlox AI 7.3 · Herramientas locales · No afiliado a Roblox</footer>
 <script>
 const choices={menu:[["Menú principal","menu"],["Pantalla de carga","loader"],["Menú de selección de personaje","select"]],teams:[["Equipos Héroes, Villanos, Guardias y Mutantes","teams"]],shop:[["Monedas y leaderstats","coins"],["Tienda básica de monedas","shop"]],powers:[["Herramienta de poder de ejemplo","powers"]],world:[["Base segura con paredes","base"],["Portal entre mundos","portal"]],admin:[["Comprobación de administrador","admin"]],event:[["Evento épico con anuncio","event"]],npc:[["NPC de ejemplo","npc"]]};
 const category=document.querySelector("#category"),system=document.querySelector("#system"),code=document.querySelector("#code"),status=document.querySelector("#status");
@@ -156,7 +156,19 @@ if h and r then h.WalkSpeed=10;while npc.Parent do h:MoveTo(r.Position+Vector3.n
 };
 document.querySelector("#generate").onclick=()=>{code.value="-- "+document.querySelector("#name").value+"\n"+(templates[system.value]||"-- Plantilla no disponible");status.textContent="Plantilla generada. Revisa dónde debe colocarse el Script o LocalScript.";document.querySelector("#parts").innerHTML=""};
 document.querySelector("#download").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code.value],{type:"text/plain;charset=utf-8"}));a.download=(system.value||"ChatBlox")+".lua";a.click();URL.revokeObjectURL(a.href);status.textContent="Descarga iniciada."};
-document.querySelector("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(code.value);status.textContent="Código copiado."}catch(e){code.select();status.textContent="Selecciona y copia el código desde el navegador."}};
+async function copyTextReliable(value){
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);return true;}}catch(e){}
+ const area=document.createElement("textarea");area.value=value;area.setAttribute("readonly","");
+ area.style.position="fixed";area.style.opacity="0";area.style.top="0";document.body.append(area);
+ area.focus();area.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+ area.remove();return ok;
+}
+document.querySelector("#copy").onclick=async()=>{
+ if(!code.value.trim()){status.textContent="Primero genera o pega un código Lua.";return}
+ const ok=await copyTextReliable(code.value);
+ if(ok)status.textContent="✅ Código Lua copiado. Ya puedes pegarlo en Studio Lite.";
+ else{code.focus();code.select();status.textContent="Seleccioné el código. Mantén pulsado y elige Copiar."}
+};
 document.querySelector("#split").onclick=()=>{let lines=code.value.split(/\r?\n/),chunks=[];for(let i=0;i<lines.length;i+=300)chunks.push(lines.slice(i,i+300).join("\n"));let box=document.querySelector("#parts");box.innerHTML="";chunks.forEach((part,i)=>{let b=document.createElement("button");b.className="secondary";b.textContent="Descargar parte "+(i+1);b.onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([part],{type:"text/plain"}));a.download="ChatBlox_parte_"+(i+1)+".lua";a.click();URL.revokeObjectURL(a.href)};box.append(b)});status.textContent="Dividido en "+chunks.length+" parte(s); revisa que no se corten funciones."};
 
 const PROJECTS_KEY="chatblox_saved_projects_v1";
@@ -308,7 +320,9 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
  const send=document.querySelector("#councilSend");
  const status=document.querySelector("#councilStatus");
  const KEY="chatblox_worker_endpoint_v1";
- endpointInput.value=localStorage.getItem(KEY)||"";
+ const DEFAULT_WORKER="https://chatblox-servidor.alexandergarciasalvador03.workers.dev";
+ endpointInput.value=localStorage.getItem(KEY)||DEFAULT_WORKER;
+ status.textContent="Servidor configurado. Listo para probar la conexión.";
  let history=[];
  const add=(label,text)=>{const d=document.createElement("div");d.style.cssText="padding:10px 4px;border-bottom:1px solid #293653;white-space:pre-wrap";const b=document.createElement("b");b.textContent=label+"\n";d.append(b,document.createTextNode(text));log.append(d);log.scrollTop=log.scrollHeight};
  endpointInput.addEventListener("change",()=>localStorage.setItem(KEY,endpointInput.value.trim().replace(/\/$/,"")));
@@ -320,7 +334,10 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
   send.disabled=true;status.textContent="Las 3 IA están conversando...";
   add("TÚ",message);history.push({role:"user",content:message});input.value="";
   try{
-   const res=await fetch(endpoint+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
+   const res=await fetch(endpoint+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[
+    {role:"system",content:"Eres ChatBlox AI, experto en Roblox Studio y Studio Lite. Responde SIEMPRE en español y directamente a lo que el usuario pide. Si pide Lua, entrega código Lua completo, coherente y listo para colocar; indica si es Script, LocalScript o ModuleScript y la ubicación exacta en Roblox Studio Lite. No inventes APIs ni afirmes que un código fue probado si no lo ejecutaste. Si pide un Require, explica que solo puede requerir módulos legítimos publicados y accesibles; no inventes IDs. Si falta información esencial, haz una sola pregunta concreta. No des respuestas genéricas ni cambies de tema."},
+    ...history
+  ]})});
    const data=await res.json();if(!res.ok)throw new Error(data.error||"Error del servidor");
    add("👥 RESPUESTA DEL CONSEJO (ChatGPT + Gemini + ChatBlox)",data.text||"No llegó una respuesta.");
    history.push({role:"assistant",content:data.text||""});if(history.length>12)history=history.slice(-12);
@@ -343,6 +360,7 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <input id="cb50-input" placeholder="Pregúntame algo o pide un script Lua..." style="flex:1;min-width:180px;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
   <button id="cb50-send" style="padding:12px 18px;border:0;border-radius:9px;background:#ff7900;color:#17100a;font-weight:bold">Enviar</button>
+  <button id="cb50-copy" type="button" style="padding:12px 14px;border:0;border-radius:9px;background:#34415f;color:white">Copiar última respuesta</button>
  </div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
   <button class="cb50-quick" data-q="Crea un sistema de selección de equipos para mi propio juego Roblox.">Crear sistema Roblox</button>
@@ -359,13 +377,15 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
  const endpoint=document.getElementById('cb50-endpoint');
  const status=document.getElementById('cb50-status');
  const save=document.getElementById('cb50-save');
+ const copyButton=document.getElementById('cb50-copy');
+ let lastAnswer='';
  if(!log||!input||!send||!endpoint||!status||!save)return;
 
  const DEFAULT_URL='https://chatblox-servidor.alexandergarciasalvador03.workers.dev';
  const STORAGE_KEY='chatblox_ai_endpoint';
  endpoint.value=localStorage.getItem(STORAGE_KEY)||DEFAULT_URL;
  status.textContent='Servidor configurado. Escribe un mensaje y pulsa Enviar.';
- const history=[];
+ const history=[{role:'system',content:'Eres ChatBlox AI, especialista en Roblox Studio y Studio Lite. Responde en español y sigue exactamente la petición. Para solicitudes Lua, entrega código completo y útil, di el tipo de script y su ubicación exacta. No inventes Require IDs, módulos ni APIs. No afirmes que probaste código si no lo hiciste. Si piden crear un juego, divide la solución en scripts claros y explica dependencias. Evita respuestas genéricas.'}];
 
  function add(who,msg){
    const line=document.createElement('div');
@@ -418,6 +438,7 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
      if(!response.ok)throw new Error(data.error||data.text||('Error HTTP '+response.status));
      if(!data.text)throw new Error(data.error||'El servidor respondió, pero no envió texto.');
      history.push({role:'assistant',content:data.text});
+     lastAnswer=data.text;
      add('ChatBlox AI',data.text);
      if(data.errors){
        const problems=Object.entries(data.errors).filter(([,v])=>v).map(([k,v])=>k+': '+v);
@@ -438,6 +459,13 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
    }
  }
  send.addEventListener('click',submit);
+ if(copyButton)copyButton.addEventListener('click',async()=>{
+   if(!lastAnswer){status.textContent='Todavía no hay una respuesta para copiar.';return;}
+   let ok=false;
+   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(lastAnswer);ok=true;}}catch(e){}
+   if(!ok){const area=document.createElement('textarea');area.value=lastAnswer;area.style.position='fixed';area.style.opacity='0';document.body.append(area);area.focus();area.select();try{ok=document.execCommand('copy')}catch(e){}area.remove();}
+   status.textContent=ok?'Última respuesta copiada.':'Mantén pulsado el texto de la respuesta para copiarlo.';
+ });
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
  document.querySelectorAll('#chatblox-chat-50 .cb50-quick').forEach(button=>{
    button.addEventListener('click',()=>{
