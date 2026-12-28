@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChatBlox AI 7.2</title>
+<title>ChatBlox AI 7.3</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151d33;--line:#293653;--accent:#6c8cff;--text:#edf2ff;--muted:#aab6d3}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#18264a);font:16px system-ui;color:var(--text)}
@@ -29,7 +29,7 @@ footer{text-align:center;color:var(--muted);padding:12px 20px 28px;font-size:13p
 #doolOutput{white-space:pre-wrap;background:#080b11;border:1px solid #39496d;border-radius:10px;padding:12px;min-height:70px;color:#9de7bc;font:12px ui-monospace,monospace}
 
 </style></head><body>
-<header><h1>🤖 ChatBlox AI 7.2</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p>👥 Consejo de 3 IA: ChatGPT · Gemini · ChatBlox</p></header>
+<header><h1>🤖 ChatBlox AI 7.3</h1><p>Herramientas Lua para Roblox Studio y Studio Lite</p><p>👥 Consejo de 3 IA: ChatGPT · Gemini · ChatBlox</p></header>
 <main>
 
 <section id="aiCouncil" style="grid-column:1/-1">
@@ -333,12 +333,12 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
 
 </script>
 <section id="chatblox-chat-50" style="margin:24px auto;padding:16px;max-width:980px;background:#151922;color:#f4f6fb;border:1px solid #394456;border-radius:14px;font-family:system-ui">
- <h2>💬 ChatBlox AI — Chat real 7.0</h2>
+ <h2>💬 ChatBlox AI — Chat real 7.3</h2>
  <p style="color:#aab3c2">Conecta ChatBlox a su servidor de IA. La clave secreta se guarda en el servidor, nunca en esta página.</p>
  <label for="cb50-endpoint" style="display:block;margin:10px 0 5px">Dirección de tu servidor ChatBlox</label>
- <input id="cb50-endpoint" placeholder="https://tu-worker.tudominio.workers.dev" style="width:100%;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
+ <input id="cb50-endpoint" value="https://chatblox-servidor.alexandergarciasalvador03.workers.dev" placeholder="https://tu-worker.tudominio.workers.dev" style="width:100%;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
  <button id="cb50-save" style="padding:10px 14px;border:0;border-radius:9px;background:#34415f;color:white;margin:7px 0">Guardar dirección</button>
- <div id="cb50-status" style="color:#ffd27a;min-height:22px">Falta conectar el servidor de IA.</div>
+ <div id="cb50-status" style="color:#ffd27a;min-height:22px">Servidor listo para conectar.</div>
  <div id="cb50-log" aria-live="polite" style="height:260px;overflow:auto;background:#080b11;border:1px solid #394456;border-radius:10px;padding:12px;white-space:pre-wrap">ChatBlox: ¡Hola! Cuando conectes el servidor, podré responder con IA real.</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
   <input id="cb50-input" placeholder="Pregúntame algo o pide un script Lua..." style="flex:1;min-width:180px;padding:12px;border-radius:9px;background:#202735;color:white;border:1px solid #394456">
@@ -353,34 +353,99 @@ document.querySelector("#copyAdminClient")?.addEventListener("click",()=>copyAdm
 </section>
 <script>
 (function(){
- const log=document.getElementById('cb50-log'), input=document.getElementById('cb50-input'), send=document.getElementById('cb50-send');
- const endpoint=document.getElementById('cb50-endpoint'), status=document.getElementById('cb50-status'), save=document.getElementById('cb50-save');
- if(!log||!input||!send)return;
- endpoint.value=localStorage.getItem('chatblox_ai_endpoint')||'';
+ const log=document.getElementById('cb50-log');
+ const input=document.getElementById('cb50-input');
+ const send=document.getElementById('cb50-send');
+ const endpoint=document.getElementById('cb50-endpoint');
+ const status=document.getElementById('cb50-status');
+ const save=document.getElementById('cb50-save');
+ if(!log||!input||!send||!endpoint||!status||!save)return;
+
+ const DEFAULT_URL='https://chatblox-servidor.alexandergarciasalvador03.workers.dev';
+ const STORAGE_KEY='chatblox_ai_endpoint';
+ endpoint.value=localStorage.getItem(STORAGE_KEY)||DEFAULT_URL;
+ status.textContent='Servidor configurado. Escribe un mensaje y pulsa Enviar.';
  const history=[];
- function add(who,msg){log.textContent+='\\n\\n'+who+': '+msg;log.scrollTop=log.scrollHeight;}
+
+ function add(who,msg){
+   const line=document.createElement('div');
+   line.style.margin='8px 0';
+   const label=document.createElement('strong');
+   label.textContent=who+': ';
+   line.append(label,document.createTextNode(String(msg||'')));
+   log.append(line);
+   log.scrollTop=log.scrollHeight;
+ }
+ function getUrl(){
+   return (endpoint.value.trim()||DEFAULT_URL).replace(/\\/+$/,'');
+ }
  save.addEventListener('click',()=>{
-  const value=endpoint.value.trim().replace(/\\/$/,'');
-  if(!/^https:\\/\\//i.test(value)){status.textContent='Escribe una dirección HTTPS válida de tu servidor.';return;}
-  localStorage.setItem('chatblox_ai_endpoint',value);endpoint.value=value;status.textContent='Dirección guardada. Ya puedes probar el chat.';
+   const value=getUrl();
+   if(!/^https:\\/\\//i.test(value)){
+     status.textContent='Escribe una dirección HTTPS válida.';
+     return;
+   }
+   endpoint.value=value;
+   localStorage.setItem(STORAGE_KEY,value);
+   status.textContent='Dirección guardada. Ya puedes enviar mensajes.';
  });
  async function submit(){
-  const q=input.value.trim();if(!q||send.disabled)return;
-  const url=(endpoint.value.trim()||localStorage.getItem('chatblox_ai_endpoint')||'').replace(/\\/$/,'');
-  if(!url){status.textContent='Primero conecta la dirección de tu servidor.';return;}
-  add('Tú',q);input.value='';send.disabled=true;status.textContent='ChatBlox está pensando...';
-  history.push({role:'user',content:q});
-  try{
-   const response=await fetch(url+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-12)})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||('Error HTTP '+response.status));
-   if(!data.text)throw new Error('El servidor no devolvió una respuesta.');
-   history.push({role:'assistant',content:data.text});add('ChatBlox AI',data.text);status.textContent='Conectado a la IA.';
-  }catch(error){history.pop();add('ChatBlox AI','No pude conectarme: '+error.message);status.textContent='Revisa la dirección y la configuración del servidor.';}
-  finally{send.disabled=false;input.focus();}
+   const q=input.value.trim();
+   if(!q||send.disabled)return;
+   const url=getUrl();
+   if(!/^https:\\/\\//i.test(url)){
+     status.textContent='La dirección del servidor debe comenzar con https://';
+     return;
+   }
+   localStorage.setItem(STORAGE_KEY,url);
+   endpoint.value=url;
+   add('Tú',q);
+   input.value='';
+   send.disabled=true;
+   send.textContent='Conectando…';
+   status.textContent='Enviando tu pregunta a ChatBlox…';
+   history.push({role:'user',content:q});
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),60000);
+   try{
+     const response=await fetch(url+'/api/chat',{
+       method:'POST',
+       headers:{'Content-Type':'application/json'},
+       body:JSON.stringify({messages:history.slice(-12)}),
+       signal:controller.signal
+     });
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(data.error||data.text||('Error HTTP '+response.status));
+     if(!data.text)throw new Error(data.error||'El servidor respondió, pero no envió texto.');
+     history.push({role:'assistant',content:data.text});
+     add('ChatBlox AI',data.text);
+     if(data.errors){
+       const problems=Object.entries(data.errors).filter(([,v])=>v).map(([k,v])=>k+': '+v);
+       if(problems.length)add('Diagnóstico de IA',problems.join('\\n'));
+     }
+     status.textContent='Respuesta recibida del servidor.';
+   }catch(error){
+     history.pop();
+     const message=error.name==='AbortError'?'La conexión tardó más de 60 segundos.':error.message;
+     add('ChatBlox AI','No pude conectarme: '+message);
+     status.textContent='Error de conexión: '+message;
+     input.value=q;
+   }finally{
+     clearTimeout(timer);
+     send.disabled=false;
+     send.textContent='Enviar';
+     input.focus();
+   }
  }
- send.addEventListener('click',submit);input.addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
- document.querySelectorAll('.cb50-quick').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.q;submit();}));
+ send.addEventListener('click',submit);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit();}});
+ document.querySelectorAll('#chatblox-chat-50 .cb50-quick').forEach(button=>{
+   button.addEventListener('click',()=>{
+     if(send.disabled)return;
+     input.value=button.dataset.q||'';
+     submit();
+   });
+ });
 })();
 </script>
 </body></html>
